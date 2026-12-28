@@ -486,28 +486,54 @@
             z-index: 5;
         }
 
-        /* CONFETTIS ANIMÉS */
-        .particle {
-            position: fixed;
-            top: -40px;
-            z-index: 20;
-            pointer-events: none;
-            user-select: none;
-            animation-name: confettiFall;
-            animation-timing-function: linear;
-            animation-fill-mode: forwards;
-        }
+ /* CONFETTIS ANIMÉS ET EMOJIS - COMPATIBLE MOBILE */
+.particle {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 8px;
+    height: 14px;
+    display: block;
+    z-index: 100000;
+    border-radius: 2px;
+    pointer-events: none;
+    user-select: none;
+    background: var(--confetti-color, #FFD700);
+    opacity: 1;
+    will-change: transform, opacity;
 
-        @keyframes confettiFall {
-            0% {
-                transform: translateY(-10vh) rotate(0deg);
-                opacity: 1;
-            }
-            100% {
-                transform: translateY(110vh) rotate(720deg);
-                opacity: 0;
-            }
-        }
+    animation:
+        confettiFall
+        var(--fall-duration, 4s)
+        linear
+        var(--fall-delay, 0s)
+        forwards;
+}
+
+/* STYLE SPÉCIAL DES EMOJIS */
+.particle.emoji-particle {
+    width: auto;
+    height: auto;
+    background: transparent;
+    border-radius: 0;
+    font-size: clamp(20px, 4vw, 30px);
+    line-height: 1;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+}
+
+@keyframes confettiFall {
+    0% {
+        transform: translate3d(0, -5vh, 0) rotate(0deg);
+        opacity: 1;
+    }
+
+    100% {
+        transform:
+            translate3d(var(--drift, 0px), 110vh, 0)
+            rotate(var(--spin, 720deg));
+        opacity: 0;
+    }
+}
 
         /* INTRODUCTION */
         .intro-screen {
@@ -833,13 +859,26 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after {
-                animation-duration: .01ms !important;
-                animation-iteration-count: 1 !important;
-                scroll-behavior: auto !important;
-                transition-duration: .01ms !important;
-            }
-        }
+
+    html {
+        scroll-behavior: auto !important;
+    }
+
+    /* Réduire les animations décoratives */
+    .stars,
+    .intro-screen::before,
+    .intro-content,
+    .year-2027,
+    .card-stars span {
+        animation: none !important;
+    }
+
+    /* Conserver les confettis visibles */
+    .particle {
+        animation-duration: 4.5s !important;
+        animation-iteration-count: 1 !important;
+    }
+}
 
         footer {
             padding: 25px 15px 35px;
@@ -1089,7 +1128,7 @@
 
         // Minuit du 1er janvier 2027 selon le fuseau horaire local du visiteur.
         // L'heure est déterminée par le réglage du téléphone ou de l'ordinateur.
-        const targetDate = new Date(2027, 0, 1, 0, 0, 0).getTime();
+       const targetDate = new Date(2027, 0, 1, 0, 0, 0).getTime();
 
         let midnightCelebrationStarted = false;
         let greetingCardOpened = false;
@@ -1112,28 +1151,98 @@
         // CONFETTIS
         // =====================================
 
-        function launchConfetti(amount) {
-            const symbols = ["🎉", "✨", "🎊", "⭐", "💛"];
+ function launchConfetti(amount = 80) {
 
-            for (let i = 0; i < amount; i++) {
-                const particle = document.createElement("div");
+    const colors = [
+        "#FFD700",
+        "#F5CC75",
+        "#FF4D6D",
+        "#9B5DE5",
+        "#00E5FF",
+        "#FFFFFF"
+    ];
 
-                particle.className = "particle";
-                particle.textContent =
-                    symbols[Math.floor(Math.random() * symbols.length)];
+    const emojis = [
+        "🎉",
+        "✨",
+        "🎊",
+        "⭐",
+        "💛"
+    ];
 
-                particle.style.left = Math.random() * 100 + "vw";
-                particle.style.fontSize =
-                    (15 + Math.random() * 20) + "px";
+    const total = Math.max(
+        0,
+        Math.min(Math.floor(Number(amount) || 0), 100)
+    );
 
-                const duration = 2 + Math.random() * 4;
-                particle.style.animationDuration = duration + "s";
+    for (let i = 0; i < total; i++) {
 
-                document.body.appendChild(particle);
+        const particle = document.createElement("span");
 
-                setTimeout(() => particle.remove(), duration * 1000 + 300);
-            }
+        // Une particule sur deux sera un emoji.
+        const useEmoji = i % 2 === 0;
+
+        particle.className = useEmoji
+            ? "particle emoji-particle"
+            : "particle";
+
+        particle.setAttribute("aria-hidden", "true");
+
+        // Répartir les cinq emojis dans l'animation.
+        if (useEmoji) {
+            particle.textContent =
+                emojis[Math.floor(i / 2) % emojis.length];
         }
+
+        const duration = reducedMotion
+            ? 4.5
+            : 3 + Math.random() * 2;
+
+        const delay = Math.random() * 0.4;
+
+        particle.style.left = Math.random() * 100 + "vw";
+
+        if (!useEmoji) {
+
+            particle.style.width =
+                (5 + Math.random() * 6) + "px";
+
+            particle.style.height =
+                (8 + Math.random() * 10) + "px";
+
+            particle.style.setProperty(
+                "--confetti-color",
+                colors[Math.floor(Math.random() * colors.length)]
+            );
+        }
+
+        particle.style.setProperty(
+            "--fall-duration",
+            duration + "s"
+        );
+
+        particle.style.setProperty(
+            "--fall-delay",
+            delay + "s"
+        );
+
+        particle.style.setProperty(
+            "--drift",
+            (Math.random() * 160 - 80) + "px"
+        );
+
+        particle.style.setProperty(
+            "--spin",
+            (360 + Math.random() * 720) + "deg"
+        );
+
+        document.body.appendChild(particle);
+
+        setTimeout(() => {
+            particle.remove();
+        }, (duration + delay) * 1000 + 500);
+    }
+}
 
         // =====================================
         // FEUX D'ARTIFICE
@@ -1273,17 +1382,27 @@
             }
         }
 
-        function startAutomaticFireworks() {
-            if (reducedMotion || fireworksInterval !== null) {
-                return;
-            }
+function startAutomaticFireworks() {
 
-            fireworksInterval = setInterval(() => {
-                if (document.visibilityState === "visible") {
-                    createFirework();
-                }
-            }, 1300);
+    if (
+        fireworksInterval !== null ||
+        document.visibilityState === "hidden"
+    ) {
+        return;
+    }
+
+    // Ralentir légèrement les animations
+    // lorsque le téléphone utilise le mode réduit.
+    const interval = reducedMotion ? 2200 : 1300;
+
+    fireworksInterval = setInterval(() => {
+
+        if (document.visibilityState === "visible") {
+            createFirework();
         }
+
+    }, interval);
+}
 
         function stopAutomaticFireworks() {
             if (fireworksInterval !== null) {
@@ -1517,27 +1636,38 @@
         // BOUTON CÉLÉBRER 2027
         // =====================================
 
-        function celebration() {
-            const messages = [
-                "🎉 BONNE ANNÉE 2027 !",
-                "✨ Que tous tes rêves se réalisent !",
-                "🥂 Santé, bonheur et réussite !",
-                "🌟 Une année remplie de succès !"
-            ];
+function celebration(automatic = false) {
 
-            const wish = document.getElementById("wish");
+    const messages = [
+        "🎉 BONNE ANNÉE 2027 !",
+        "✨ Que tous tes rêves se réalisent !",
+        "🥂 Santé, bonheur et réussite !",
+        "🌟 Une année remplie de succès !"
+    ];
 
-            if (wish) {
-                wish.textContent =
-                    messages[Math.floor(Math.random() * messages.length)];
-            }
+    const wish = document.getElementById("wish");
 
-            launchConfetti(80);
+    // Le bouton manuel affiche un message aléatoire.
+    // La célébration automatique conserve le message de bienvenue.
+    if (wish && !automatic) {
+        wish.textContent =
+            messages[Math.floor(Math.random() * messages.length)];
+    }
 
-            for (let i = 0; i < 3; i++) {
-                setTimeout(createFirework, i * 350);
-            }
-        }
+    // Confettis et emojis.
+    launchConfetti(automatic ? 100 : 80);
+
+    // Feux d'artifice.
+    const fireworkCount = automatic ? 8 : 3;
+    const fireworkDelay = automatic ? 500 : 350;
+
+    for (let i = 0; i < fireworkCount; i++) {
+        setTimeout(
+            createFirework,
+            i * fireworkDelay
+        );
+    }
+}
 
         // =====================================
         // INTRODUCTION
@@ -1625,13 +1755,8 @@
                     // TENTER LA LECTURE AUTOMATIQUE
                     startMidnightMusic();
 
-                    // FEUX D'ARTIFICE
-                    for (let i = 0; i < 8; i++) {
-                        setTimeout(createFirework, i * 500);
-                    }
-
-                    // CONFETTIS
-                    launchConfetti(100);
+                   // DÉCLENCHER AUTOMATIQUEMENT LA CÉLÉBRATION COMPLÈTE
+                   celebration(true);
 
                     // MONTER L'ENVELOPPE VERS LE CENTRE
                     setTimeout(() => {
@@ -1681,13 +1806,34 @@
         // updateCountdown(). Cela évite une erreur si la date cible
         // est déjà atteinte au moment de l'ouverture du site.
 
-        if (canvas && ctx) {
-            resizeCanvas();
-            window.addEventListener("resize", resizeCanvas);
+       if (canvas && ctx) {
 
-            startFireworksAnimation();
-            startAutomaticFireworks();
-        }
+    resizeCanvas();
+
+    // Redimensionnement normal
+    window.addEventListener("resize", resizeCanvas, {
+        passive: true
+    });
+
+    // Adaptation au changement d'orientation
+    window.addEventListener("orientationchange", () => {
+        setTimeout(resizeCanvas, 250);
+    }, {
+        passive: true
+    });
+
+    // Adaptation au viewport mobile
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener(
+            "resize",
+            resizeCanvas,
+            { passive: true }
+        );
+    }
+
+    startFireworksAnimation();
+    startAutomaticFireworks();
+}
 
         // METTRE EN PAUSE LES ANIMATIONS SI L'ONGLET EST MASQUÉ
         document.addEventListener("visibilitychange", () => {
